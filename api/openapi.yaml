@@ -59,8 +59,50 @@ paths:
               example:
                 error: "Failed to fetch data from upstream source."
 
+  /deals/peak:
+    get:
+      tags:
+        - Deals
+      description: Get the peak time window during which the most deals are active.
+      operationId: getPeakDealTime
+      responses:
+        "200":
+          description: The time range during which the most deals are simultaneously active.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PeakTimeResponse"
+              example:
+                peakTimeStart: "17:00"
+                peakTimeEnd: "18:00"
+        "500":
+          description: Failed to fetch or parse data from the upstream challenge data source.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error: "Failed to fetch data from upstream source."
+
 components:
   schemas:
+    PeakTimeResponse:
+      type: object
+      properties:
+        peakTimeStart:
+          type: string
+          description: Start of the peak deal time window in 24-hour HH:mm format.
+          pattern: '^([01]\d|2[0-3]):[0-5]\d$'
+          example: "17:00"
+        peakTimeEnd:
+          type: string
+          description: End of the peak deal time window in 24-hour HH:mm format.
+          pattern: '^([01]\d|2[0-3]):[0-5]\d$'
+          example: "18:00"
+      required:
+        - peakTimeStart
+        - peakTimeEnd
+
     ActiveDeal:
       type: object
       description: A flattened deal object combining restaurant and deal information.
