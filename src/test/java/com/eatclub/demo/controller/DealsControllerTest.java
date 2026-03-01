@@ -2,6 +2,7 @@ package com.eatclub.demo.controller;
 
 import com.eatclub.demo.exception.ClientVisibleException;
 import com.eatclub.demo.model.ActiveDeal;
+import com.eatclub.demo.model.PeakTimeResponse;
 import com.eatclub.demo.service.DealsService;
 
 import org.junit.jupiter.api.Test;
@@ -65,6 +66,26 @@ class DealsControllerTest {
         when(dealsService.getActiveDeals(any())).thenThrow(new ClientVisibleException("Upstream error"));
 
         mockMvc.perform(get("/deals/active").param("timeOfDay", "15:00"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.error").exists());
+    }
+
+    @Test
+    void getPeakDealTime_returnsPeakWindow() throws Exception {
+        var peak = new PeakTimeResponse().peakTimeStart("18:00").peakTimeEnd("21:00");
+        when(dealsService.getPeakDealTime()).thenReturn(peak);
+
+        mockMvc.perform(get("/deals/peak"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.peakTimeStart").value("18:00"))
+                .andExpect(jsonPath("$.peakTimeEnd").value("21:00"));
+    }
+
+    @Test
+    void getPeakDealTime_upstreamFailure_returns500() throws Exception {
+        when(dealsService.getPeakDealTime()).thenThrow(new ClientVisibleException("Upstream error"));
+
+        mockMvc.perform(get("/deals/peak"))
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.error").exists());
     }

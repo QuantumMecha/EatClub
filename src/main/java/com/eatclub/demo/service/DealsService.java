@@ -15,6 +15,7 @@ import com.eatclub.demo.datatypes.Deal;
 import com.eatclub.demo.datatypes.Restaurant;
 import com.eatclub.demo.datatypes.SanitizedDealTimes;
 import com.eatclub.demo.model.ActiveDeal;
+import com.eatclub.demo.model.PeakTimeResponse;
 
 /**
  * Service for querying and analysing restaurant deals from the upstream
@@ -24,6 +25,9 @@ import com.eatclub.demo.model.ActiveDeal;
 public class DealsService {
 
     private static final DateTimeFormatter HH_MM = DateTimeFormatter.ofPattern("HH:mm");
+
+    private record DealEvent(LocalTime time, int delta) {
+    }
 
     @Autowired
     private DataFetchService challengeDataService;
@@ -46,6 +50,52 @@ public class DealsService {
             }
         }
         return results;
+    }
+
+    /**
+     * Returns the time window during which the most deals are simultaneously
+     * active, using a sweep-line algorithm.
+     */
+    public PeakTimeResponse getPeakDealTime() {
+        ChallengeData data = challengeDataService.fetch();
+        List<DealEvent> events = buildSortedDealEvents(data);
+        return sweepForPeakWindow(events);
+    }
+
+    private List<DealEvent> buildSortedDealEvents(ChallengeData data) {
+        List<DealEvent> events = new ArrayList<>();
+        for (Restaurant restaurant : data.getRestaurants()) {
+            for (Deal deal : restaurant.getDeals()) {
+                var sanitizedDeal = new SanitizedDealTimes(restaurant, deal);
+                events.add(new DealEvent(sanitizedDeal.getStart(), +1));
+                events.add(new DealEvent(sanitizedDeal.getEnd(), -1));
+            }
+        }
+        // sort by time, with -1 before +1 at the same time so deals ending on the
+        // hour aren't counted as overlapping with deals starting on that same hour
+        events.sort(Comparator.comparing(DealEvent::time).thenComparingInt(DealEvent::delta));
+        return events;
+    }
+
+    private PeakTimeResponse sweepForPeakWindow(List<DealEvent> events) {
+        int count = 0;
+        int peak = 0;
+        LocalTime peakStart = LocalTime.of(0, 0);
+        LocalTime peakEnd = LocalTime.of(0, 0);
+        for (DealEvent event : events) {
+            if (event.delta() > 0) {
+                count++;
+                if (count > peak) {
+                    peak = count;
+                    peakStart = event.time();
+                }
+            } else {
+                if (count == peak)
+                    peakEnd = event.time();
+                count--;
+            }
+        }
+        return new PeakTimeResponse().peakTimeStart(peakStart.format(HH_MM)).peakTimeEnd(peakEnd.format(HH_MM));
     }
 
     private ActiveDeal toActiveDeal(Restaurant restaurant, Deal deal) {
