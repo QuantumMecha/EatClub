@@ -1,0 +1,149 @@
+openapi: 3.0.3
+info:
+  title: EatClub Restaurant Deals API
+  description: API for querying restaurant deals sourced from the EatClub challenge data.
+  version: 1.0.0
+
+paths:
+  /deals/active:
+    get:
+      tags:
+        - Deals
+      description: Get active deals at a specified time of day
+      operationId: getActiveDeals
+      parameters:
+        - name: timeOfDay
+          in: query
+          required: true
+          description: >
+            The time of day to query active deals for, in 24-hour HH:mm format.
+            For example, "15:00" for 3pm, or "17:20" for 5:20pm.
+          schema:
+            type: string
+            pattern: '^([01]\d|2[0-3]):[0-5]\d$'
+            example: "15:00"
+      responses:
+        "200":
+          description: A list of active deals at the specified time.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DealsResponse"
+              example:
+                deals:
+                  - restaurantObjectId: "DEA567C5-F64C-3C03-FF00-E3B24909BE00"
+                    restaurantName: "Masala Kitchen"
+                    restaurantAddress1: "55 Walsh Street"
+                    restarantSuburb: "Lower East"
+                    restaurantOpen: "3:00pm"
+                    restaurantClose: "9:00pm"
+                    dealObjectId: "DEA567C5-0000-3C03-FF00-E3B24909BE00"
+                    discount: "50"
+                    dineIn: "false"
+                    lightning: "true"
+                    qtyLeft: "5"
+        "400":
+          description: Invalid timeOfDay format. Must be 24-hour HH:mm, e.g. '15:00'.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error: "Invalid timeOfDay format. Expected HH:mm (24-hour), e.g. '15:00'."
+        "500":
+          description: Failed to fetch or parse data from the upstream challenge data source.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error: "Failed to fetch data from upstream source."
+
+components:
+  schemas:
+    ActiveDeal:
+      type: object
+      description: A flattened deal object combining restaurant and deal information.
+      properties:
+        restaurantObjectId:
+          type: string
+          format: uuid
+          description: Unique identifier for the restaurant.
+          example: "DEA567C5-F64C-3C03-FF00-E3B24909BE00"
+        restaurantName:
+          type: string
+          description: Name of the restaurant.
+          example: "Masala Kitchen"
+        restaurantAddress1:
+          type: string
+          description: Street address of the restaurant.
+          example: "55 Walsh Street"
+        restarantSuburb:
+          type: string
+          description: Suburb where the restaurant is located. (Field name matches source data.)
+          example: "Lower East"
+        restaurantOpen:
+          type: string
+          description: Restaurant opening time in 12-hour h:mmam/pm format.
+          pattern: '^(1[0-2]|[1-9]):[0-5]\d(am|pm)$'
+          example: "3:00pm"
+        restaurantClose:
+          type: string
+          description: Restaurant closing time in 12-hour h:mmam/pm format.
+          pattern: '^(1[0-2]|[1-9]):[0-5]\d(am|pm)$'
+          example: "9:00pm"
+        dealObjectId:
+          type: string
+          format: uuid
+          description: Unique identifier for the deal.
+          example: "DEA567C5-0000-3C03-FF00-E3B24909BE00"
+        discount:
+          type: string
+          description: Discount percentage offered by this deal.
+          example: "50"
+        dineIn:
+          type: string
+          enum: ["true", "false"]
+          description: Whether this deal is available for dine-in.
+          example: "false"
+        lightning:
+          type: string
+          enum: ["true", "false"]
+          description: Whether this is a lightning deal (time-limited flash deal).
+          example: "true"
+        qtyLeft:
+          type: string
+          description: Number of this deal remaining.
+          example: "5"
+      required:
+        - restaurantObjectId
+        - restaurantName
+        - restaurantAddress1
+        - restarantSuburb
+        - restaurantOpen
+        - restaurantClose
+        - dealObjectId
+        - discount
+        - dineIn
+        - lightning
+        - qtyLeft
+
+    DealsResponse:
+      type: object
+      properties:
+        deals:
+          type: array
+          items:
+            $ref: "#/components/schemas/ActiveDeal"
+      required:
+        - deals
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+          description: Human-readable error message.
+          example: "Invalid timeOfDay format. Expected 12-hour time, e.g. '3:00pm' or '11:41pm'."
+      required:
+        - error

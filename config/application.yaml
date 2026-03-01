@@ -1,3 +1,9 @@
 spring:
   application:
     name: demo
+
+server:
+  port: 8085 # the port the java application will listen to rest requests on
+
+eatclub:
+  upstream-url: https://eccdn.com.au/misc/challengedata.json # the url to fetch data from for analysis

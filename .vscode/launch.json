@@ -1,0 +1,13 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "name": "Run EatClub demo",
+      "request": "launch",
+      "mainClass": "com.eatclub.demo.Application",
+      "projectName": "demo",
+      "cwd": "${workspaceFolder}"
+    }
+  ]
+}
